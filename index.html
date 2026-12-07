@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>性別保障名額新舊制對照模擬器</title>
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
+  }
+  body {
+    margin: 0;
+    padding: 16px;
+    background-color: #f8fafc;
+    color: #1e293b;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .container {
+    width: 100%;
+    max-width: 960px;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 22px 28px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  }
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .header-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .header-subtitle {
+    font-size: 13px;
+    color: #c2410c;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 20px;
+    align-items: center;
+    background: #f1f5f9;
+    padding: 14px 18px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 768px) {
+    .controls-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .control-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+  }
+  .control-value {
+    color: #ea580c;
+    font-weight: 700;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #ea580c;
+    cursor: pointer;
+    height: 6px;
+  }
+  .checkbox-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #ffffff;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    user-select: none;
+  }
+  .checkbox-item input {
+    width: 16px;
+    height: 16px;
+    accent-color: #ea580c;
+    cursor: pointer;
+  }
+  .section {
+    padding: 12px 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    transition: all 0.2s ease;
+  }
+  .section.highlight-new {
+    border-color: #fdba74;
+    background-color: #fffaf5;
+  }
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .section-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 999px;
+  }
+  .badge-inactive {
+    background-color: #e2e8f0;
+    color: #64748b;
+  }
+  .badge-active {
+    background-color: #ffedd5;
+    color: #c2410c;
+    border: 1px solid #fdba74;
+  }
+  .badge-warning {
+    background-color: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fcd34d;
+  }
+  .rule-hint {
+    font-size: 13px;
+    color: #475569;
+    font-weight: 600;
+  }
+  .seats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    margin-bottom: 8px;
+  }
+  .seat-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .seat {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: white;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: transform 0.2s ease;
+  }
+  .seat.female {
+    background-color: #f97316; /* 橘色 */
+  }
+  .seat.male {
+    background-color: #2563eb; /* 藍色 */
+  }
+  .seat.bumped {
+    opacity: 0.45;
+    border: 2px dashed #475569;
+    transform: scale(0.92);
+  }
+  .seat.guaranteed {
+    box-shadow: 0 0 0 3px #fde047, 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .tag-bao {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background-color: #1e293b;
+    color: #fde047;
+    font-size: 10px;
+    font-weight: 700;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #ffffff;
+  }
+  .description {
+    font-size: 13.5px;
+    color: #334155;
+    line-height: 1.5;
+  }
+  .highlight-female {
+    color: #c2410c;
+    font-weight: 700;
+  }
+  .highlight-male {
+    color: #1d4ed8;
+    font-weight: 700;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 12.5px;
+    color: #475569;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #cbd5e1;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .dot.female { background: #f97316; }
+  .dot.male { background: #2563eb; }
+  .dot.bumped { background: #94a3b8; opacity: 0.5; border: 1.5px dashed #475569; }
+  .dot.bao { background: #1e293b; color: #fde047; font-size: 9px; text-align: center; line-height: 14px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header-row">
+    <div class="header-title">地方民代性別保障名額：舊制 vs. 新制 互動模擬</div>
+    <div class="header-subtitle">新制適用時間：2030 年 12 月 25 日就職起</div>
+  </div>
+
+  <!-- 控制列 -->
+  <div class="controls-grid">
+    <div class="control-item">
+      <div class="control-label">
+        <span>應選席次</span>
+        <span class="control-value" id="totalSeatsLabel">3 席</span>
+      </div>
+      <input type="range" id="totalSeats" min="1" max="12" value="3">
+    </div>
+    <div class="control-item">
+      <div class="control-label">
+        <span>開票前段（原當選）女性人數</span>
+        <span class="control-value" id="femaleCountLabel">0 人（男性 3 人）</span>
+      </div>
+      <input type="range" id="femaleCount" min="0" max="3" value="0">
+    </div>
+    <label class="checkbox-item" title="若落選者中無該性別候選人，則不進行遞補">
+      <input type="checkbox" id="hasCandidates" checked>
+      <span>落選者中有足夠該性別候選人</span>
+    </label>
+  </div>
+
+  <!-- 1. 開票原始結果 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title-group">
+        <span class="section-title">開票原始結果</span>
+      </div>
+      <span class="rule-hint">依得票高低排列，尚未套用保障</span>
+    </div>
+    <div class="seats-row" id="rawSeats"></div>
+  </div>
+
+  <!-- 2. 舊制 -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title-group">
+        <span class="section-title">舊制（僅保障婦女）</span>
+        <span class="badge" id="oldBadge">不需啟動</span>
+      </div>
+      <span class="rule-hint" id="oldRuleHint">門檻：4 席以上，每 4 席保障 1 席婦女</span>
+    </div>
+    <div class="seats-row" id="oldSeats"></div>
+    <div class="description" id="oldDesc"></div>
+  </div>
+
+  <!-- 3. 新制 -->
+  <div class="section highlight-new">
+    <div class="section-header">
+      <div class="section-title-group">
+        <span class="section-title">新制（保障人數較少的性別）</span>
+        <span class="badge" id="newBadge">不需啟動</span>
+      </div>
+      <span class="rule-hint" id="newRuleHint">門檻：3 席以上，每 3 席保障 1 席</span>
+    </div>
+    <div class="seats-row" id="newSeats"></div>
+    <div class="description" id="newDesc"></div>
+  </div>
+
+  <!-- 圖例 -->
+  <div class="legend">
+    <div class="legend-item"><span class="dot female"></span>女性當選</div>
+    <div class="legend-item"><span class="dot male"></span>男性當選</div>
+    <div class="legend-item"><span class="dot bumped"></span>被取代的原當選人</div>
+    <div class="legend-item"><span class="dot bao">保</span>由落選中該性別最高票遞補</div>
+  </div>
+</div>
+
+<script>
+  const totalSeatsInput = document.getElementById('totalSeats');
+  const femaleCountInput = document.getElementById('femaleCount');
+  const hasCandidatesInput = document.getElementById('hasCandidates');
+  const totalSeatsLabel = document.getElementById('totalSeatsLabel');
+  const femaleCountLabel = document.getElementById('femaleCountLabel');
+
+  function createSeatEl(gender, status = 'normal') {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'seat-wrapper';
+
+    const seat = document.createElement('div');
+    seat.className = `seat ${gender}`;
+    seat.textContent = gender === 'female' ? '女' : '男';
+
+    if (status === 'bumped') {
+      seat.classList.add('bumped');
+    } else if (status === 'guaranteed') {
+      seat.classList.add('guaranteed');
+      const tag = document.createElement('span');
+      tag.className = 'tag-bao';
+      tag.textContent = '保';
+      wrapper.appendChild(tag);
+    }
+
+    wrapper.appendChild(seat);
+    return wrapper;
+  }
+
+  function render() {
+    const total = parseInt(totalSeatsInput.value);
+    femaleCountInput.max = total;
+    let females = parseInt(femaleCountInput.value);
+    if (females > total) {
+      females = total;
+      femaleCountInput.value = total;
+    }
+    const males = total - females;
+    const hasCandidates = hasCandidatesInput.checked;
+
+    // 舊制：4席以上，每4席保障1席婦女
+    const oldQuota = total >= 4 ? Math.floor(total / 4) : 0;
+    // 新制：3席以上，每3席保障1席（任一性別）
+    const newQuota = total >= 3 ? Math.floor(total / 3) : 0;
+
+    totalSeatsLabel.textContent = `${total} 席`;
+    femaleCountLabel.textContent = `${females} 人（男性 ${males} 人）`;
+
+    // 1. 原始開票結果
+    const rawContainer = document.getElementById('rawSeats');
+    rawContainer.innerHTML = '';
+    for (let i = 0; i < females; i++) rawContainer.appendChild(createSeatEl('female'));
+    for (let i = 0; i < males; i++) rawContainer.appendChild(createSeatEl('male'));
+
+    // 2. 舊制計算與渲染
+    const oldContainer = document.getElementById('oldSeats');
+    const oldBadge = document.getElementById('oldBadge');
+    const oldRuleHint = document.getElementById('oldRuleHint');
+    const oldDesc = document.getElementById('oldDesc');
+    oldContainer.innerHTML = '';
+
+    if (total < 4) {
+      oldRuleHint.textContent = `應選未滿 4 席（無婦女保障名額）`;
+      oldBadge.textContent = '未達門檻';
+      oldBadge.className = 'badge badge-inactive';
+      for (let i = 0; i < females; i++) oldContainer.appendChild(createSeatEl('female'));
+      for (let i = 0; i < males; i++) oldContainer.appendChild(createSeatEl('male'));
+      oldDesc.innerHTML = `舊制須應選 <b>4 席以上</b> 才適用，目前僅 ${total} 席，完全依得票高低當選。`;
+    } else {
+      oldRuleHint.textContent = `應選 ${total} 席 → 保障 ${oldQuota} 席婦女`;
+      if (females < oldQuota) {
+        const diff = oldQuota - females;
+        if (!hasCandidates) {
+          oldBadge.textContent = '候選人不足';
+          oldBadge.className = 'badge badge-warning';
+          for (let i = 0; i < females; i++) oldContainer.appendChild(createSeatEl('female'));
+          for (let i = 0; i < males; i++) oldContainer.appendChild(createSeatEl('male'));
+          oldDesc.innerHTML = `女性僅 ${females} 人（低於保障 ${oldQuota} 席），但因<b>落選者中無足夠女性候選人</b>，不進行遞補，維持原當選名單。`;
+        } else {
+          oldBadge.textContent = '保障啟動';
+          oldBadge.className = 'badge badge-active';
+          for (let i = 0; i < females; i++) oldContainer.appendChild(createSeatEl('female'));
+          for (let i = 0; i < males - diff; i++) oldContainer.appendChild(createSeatEl('male'));
+          for (let i = 0; i < diff; i++) oldContainer.appendChild(createSeatEl('male', 'bumped'));
+          for (let i = 0; i < diff; i++) oldContainer.appendChild(createSeatEl('female', 'guaranteed'));
+          oldDesc.innerHTML = `女性僅 ${females} 人當選（少於 ${oldQuota} 席）。由落選女性中得票最高者遞補 <span class="highlight-female">${diff} 席</span>，取代男性得票最低的 ${diff} 位當選人。`;
+        }
+      } else {
+        oldBadge.textContent = '不需啟動';
+        oldBadge.className = 'badge badge-inactive';
+        for (let i = 0; i < females; i++) oldContainer.appendChild(createSeatEl('female'));
+        for (let i = 0; i < males; i++) oldContainer.appendChild(createSeatEl('male'));
+        if (males < oldQuota) {
+          oldDesc.innerHTML = `女性已達 ${oldQuota} 席。雖然男性僅 ${males} 人，但<b>舊制僅保障女性</b>，男性不會啟動保障。`;
+        } else {
+          oldDesc.textContent = `女性當選 ${females} 人，已達保障的 ${oldQuota} 席，依開票順序當選。`;
+        }
+      }
+    }
+
+    // 3. 新制計算與渲染
+    const newContainer = document.getElementById('newSeats');
+    const newBadge = document.getElementById('newBadge');
+    const newRuleHint = document.getElementById('newRuleHint');
+    const newDesc = document.getElementById('newDesc');
+    newContainer.innerHTML = '';
+
+    if (total < 3) {
+      newRuleHint.textContent = `應選未滿 3 席（無性別保障名額）`;
+      newBadge.textContent = '未達門檻';
+      newBadge.className = 'badge badge-inactive';
+      for (let i = 0; i < females; i++) newContainer.appendChild(createSeatEl('female'));
+      for (let i = 0; i < males; i++) newContainer.appendChild(createSeatEl('male'));
+      newDesc.innerHTML = `新制須應選 <b>3 席以上</b> 才適用，目前僅 ${total} 席，依得票高低當選。`;
+    } else {
+      newRuleHint.textContent = `應選 ${total} 席 → 任一性別保障 ${newQuota} 席`;
+      if (females < newQuota) {
+        const diff = newQuota - females;
+        if (!hasCandidates) {
+          newBadge.textContent = '候選人不足';
+          newBadge.className = 'badge badge-warning';
+          for (let i = 0; i < females; i++) newContainer.appendChild(createSeatEl('female'));
+          for (let i = 0; i < males; i++) newContainer.appendChild(createSeatEl('male'));
+          newDesc.innerHTML = `當選人中女性較少（僅 ${females} 人，低於保障 ${newQuota} 席），但因<b>落選者中無足夠女性候選人</b>，不進行遞補。`;
+        } else {
+          newBadge.textContent = '保障啟動（女）';
+          newBadge.className = 'badge badge-active';
+          for (let i = 0; i < females; i++) newContainer.appendChild(createSeatEl('female'));
+          for (let i = 0; i < males - diff; i++) newContainer.appendChild(createSeatEl('male'));
+          for (let i = 0; i < diff; i++) newContainer.appendChild(createSeatEl('male', 'bumped'));
+          for (let i = 0; i < diff; i++) newContainer.appendChild(createSeatEl('female', 'guaranteed'));
+          newDesc.innerHTML = `當選人中女性較少（僅 ${females} 人，低於 ${newQuota} 席）。由落選女性中得票最高者遞補 <span class="highlight-female">${diff} 席</span>，取代男性得票最低的 ${diff} 位當選人。`;
+        }
+      } else if (males < newQuota) {
+        const diff = newQuota - males;
+        if (!hasCandidates) {
+          newBadge.textContent = '候選人不足';
+          newBadge.className = 'badge badge-warning';
+          for (let i = 0; i < females; i++) newContainer.appendChild(createSeatEl('female'));
+          for (let i = 0; i < males; i++) newContainer.appendChild(createSeatEl('male'));
+          newDesc.innerHTML = `當選人中男性較少（僅 ${males} 人，低於保障 ${newQuota} 席），但因<b>落選者中無足夠男性候選人</b>，不進行遞補。`;
+        } else {
+          newBadge.textContent = '保障啟動（男）';
+          newBadge.className = 'badge badge-active';
+          for (let i = 0; i < females - diff; i++) newContainer.appendChild(createSeatEl('female'));
+          for (let i = 0; i < males; i++) newContainer.appendChild(createSeatEl('male'));
+          for (let i = 0; i < diff; i++) newContainer.appendChild(createSeatEl('female', 'bumped'));
+          for (let i = 0; i < diff; i++) newContainer.appendChild(createSeatEl('male', 'guaranteed'));
+          newDesc.innerHTML = `當選人中男性較少（僅 ${males} 人，低於 ${newQuota} 席）。由落選男性中得票最高者遞補 <span class="highlight-male">${diff} 席</span>，取代女性得票最低的 ${diff} 位當選人。`;
+        }
+      } else {
+        newBadge.textContent = '不需啟動';
+        newBadge.className = 'badge badge-inactive';
+        for (let i = 0; i < females; i++) newContainer.appendChild(createSeatEl('female'));
+        for (let i = 0; i < males; i++) newContainer.appendChild(createSeatEl('male'));
+        newDesc.textContent = `男、女性當選人數均已達保障的 ${newQuota} 席，依開票順序當選。`;
+      }
+    }
+  }
+
+  totalSeatsInput.addEventListener('input', render);
+  femaleCountInput.addEventListener('input', render);
+  hasCandidatesInput.addEventListener('change', render);
+  render();
+</script>
+</body>
+</html>
